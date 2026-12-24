@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>I spy through the keyhole</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #1a2634;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 16px;
+    color: #fff;
+  }
+  .container {
+    max-width: 800px;
+    width: 100%;
+    background: #2d3e50;
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+  h1 {
+    text-align: center;
+    font-weight: 300;
+    letter-spacing: 2px;
+    margin: 0 0 16px;
+    color: #b3d9ff;
+    font-size: 1.5rem;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* --- I SPY LINE --- */
+  .ispy {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .ispy-line {
+    color: #b3d9ff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .ispy-line:first-child {
+    color: #8ab3d6;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 0.95rem;
+  }
+  .ispy-letter {
+    display: inline-block;
+    background: #ffd966;
+    color: #1a2634;
+    font-size: 1.6rem;
+    font-weight: 700;
+    padding: 0 14px;
+    border-radius: 8px;
+    margin-left: 6px;
+    min-width: 38px;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .ispy-hint {
+    color: #8ab3d6;
+    font-size: 0.8rem;
+    font-style: italic;
+    margin-left: 6px;
+  }
+
+  /* --- TOP BAR --- */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #3a5068;
+    border-radius: 12px;
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+  }
+  .top-bar .counter { color: #ffd966; font-weight: 700; }
+
+  /* --- KEYHOLE --- */
+  .puzzle-wrap {
+    position: relative;
+    width: 100%;
+    max-width: min(100%, 65vh);
+    aspect-ratio: 4 / 3;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 0 auto 8px;
+    cursor: none;
+    touch-action: none;
+  }
+  .puzzle-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .puzzle-wrap svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .hint-below {
+    text-align: center;
+    color: #6a7a8e;
+    font-size: 0.8rem;
+    font-style: italic;
+    margin-bottom: 12px;
+  }
+
+  /* --- ANSWER --- */
+  .answer-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .answer-row input {
+    flex: 1;
+    background: #3a5068;
+    border: 2px solid #4a6a82;
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+    min-width: 0;
+  }
+  .answer-row input:focus { border-color: #6a9fc0; }
+  .answer-row input:disabled { opacity: 0.5; }
+  .btn {
+    background: #4a7a9c;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 20px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .btn:hover { background: #5a8aaa; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+
+  .message {
+    text-align: center;
+    padding: 10px;
+    font-size: 0.95rem;
+    min-height: 20px;
+    color: #8ab3d6;
+  }
+  .message.correct { color: #4ade80; font-weight: 600; }
+  .message.wrong { color: #ff6b6b; font-weight: 600; }
+
+  /* --- RESULT --- */
+  .result-screen { text-align: center; padding: 20px 0; }
+  .result-screen .trophy { font-size: 4rem; margin-bottom: 10px; }
+  .result-screen h2 { font-size: 2rem; margin: 10px 0; color: #ffd966; }
+  .result-screen p { font-size: 1.2rem; color: #cde0f0; margin-bottom: 20px; }
+
+  @media (max-width: 500px) {
+    .container { padding: 12px; border-radius: 16px; }
+    h1 { font-size: 1.2rem; }
+    .btn { font-size: 0.9rem; padding: 10px 14px; }
+    .answer-row input { padding: 10px; font-size: 0.9rem; }
+    .ispy-line { font-size: 0.95rem; }
+    .ispy-letter { font-size: 1.4rem; padding: 0 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🕵️ I spy...</h1>
+
+  <div class="screen active" id="gameScreen">
+    <div class="top-bar">
+      <span>Picture <span class="counter" id="counter">1 / 9</span></span>
+    </div>
+
+    <div class="ispy">
+      <div class="ispy-line">I spy with my little eye,</div>
+      <div class="ispy-line">
+        something beginning with
+        <span class="ispy-letter" id="initialLetter">C</span>
+        <span class="ispy-hint" id="wordHint"></span>
+      </div>
+    </div>
+
+    <div class="puzzle-wrap" id="puzzleWrap">
+      <img id="sceneImg" alt="">
+      <svg id="overlaySvg" viewBox="0 0 400 300">
+        <defs>
+          <mask id="keyholeMask">
+            <rect width="400" height="300" fill="white"/>
+            <circle id="holeCircle" cx="200" cy="150" r="28" fill="black"/>
+            <rect id="holeRect" x="188" y="168" width="24" height="55" fill="black"/>
+          </mask>
+        </defs>
+        <rect width="400" height="300" fill="black" mask="url(#keyholeMask)"/>
+      </svg>
+    </div>
+    <div class="hint-below">Move to look through the keyhole</div>
+
+    <div class="answer-row">
+      <input type="text" id="answerInput" placeholder="Type the word..." autocomplete="off">
+      <button class="btn" id="checkBtn">Check</button>
+    </div>
+    <div class="message" id="message"></div>
+  </div>
+
+  <div class="screen result-screen" id="resultScreen">
+    <div class="trophy">🏆</div>
+    <h2>End!</h2>
+    <p id="resultText">Guessed 0 / 0</p>
+    <button class="btn" id="playAgainBtn" style="max-width: 300px; margin: 0 auto;">Play again</button>
+  </div>
+</div>
+
+<script>
+const CHRISTMAS_SET = {
+  name: '🎄 Christmas',
+  images: [
+    { data: 'christmas/candycane.jpg', answer: 'candy cane' },
+    { data: 'christmas/mistletoe.jpg',  answer: 'mistletoe' },
+    { data: 'christmas/reindeer.jpg',   answer: 'reindeer' },
+    { data: 'christmas/sleigh.jpg',     answer: 'sleigh' },
+    { data: 'christmas/stocking.jpg',   answer: 'stocking' },
+    { data: 'christmas/wreath.jpeg',     answer: 'wreath' },
+    { data: 'christmas/santa.jpg',      answer: 'Santa' },
+    { data: 'christmas/presents.jpg',    answer: 'presents' },
+    { data: 'christmas/elf.jpg',        answer: 'elf' }
+  ]
+};
+
+let images = [];
+let currentIndex = 0;
+let guessedCount = 0;
+let isLocked = false;
+
+const gameScreen = document.getElementById('gameScreen');
+const resultScreen = document.getElementById('resultScreen');
+const counter = document.getElementById('counter');
+const puzzleWrap = document.getElementById('puzzleWrap');
+const sceneImg = document.getElementById('sceneImg');
+const holeCircle = document.getElementById('holeCircle');
+const holeRect = document.getElementById('holeRect');
+const initialLetter = document.getElementById('initialLetter');
+const wordHint = document.getElementById('wordHint');
+const answerInput = document.getElementById('answerInput');
+const checkBtn = document.getElementById('checkBtn');
+const message = document.getElementById('message');
+const resultText = document.getElementById('resultText');
+const playAgainBtn = document.getElementById('playAgainBtn');
+
+function showScreen(screen) {
+  [gameScreen, resultScreen].forEach(s => s.classList.remove('active'));
+  screen.classList.add('active');
+}
+
+function startGame() {
+  images = CHRISTMAS_SET.images.map(item => ({ url: item.data, answer: item.answer }));
+  currentIndex = 0;
+  guessedCount = 0;
+  showScreen(gameScreen);
+  loadImage(0);
+}
+
+function moveHole(clientX, clientY, isTouch) {
+  const rect = puzzleWrap.getBoundingClientRect();
+  let x = ((clientX - rect.left) / rect.width) * 400;
+  let y = ((clientY - rect.top) / rect.height) * 300;
+  if (isTouch) y -= 60;
+  holeCircle.setAttribute('cx', x);
+  holeCircle.setAttribute('cy', y);
+  holeRect.setAttribute('x', x - 12);
+  holeRect.setAttribute('y', y + 18);
+}
+
+puzzleWrap.addEventListener('pointermove', (e) => {
+  moveHole(e.clientX, e.clientY, e.pointerType === 'touch');
+});
+puzzleWrap.addEventListener('pointerdown', (e) => {
+  moveHole(e.clientX, e.clientY, e.pointerType === 'touch');
+});
+
+function loadImage(index) {
+  currentIndex = index;
+  const img = images[index];
+  isLocked = false;
+
+  counter.textContent = `${index + 1} / ${images.length}`;
+  message.textContent = '';
+  message.className = 'message';
+  answerInput.value = '';
+  answerInput.disabled = false;
+  answerInput.focus();
+  checkBtn.disabled = false;
+
+  // Буква-подсказка
+  const initial = img.answer.trim().charAt(0).toUpperCase();
+  initialLetter.textContent = initial;
+  wordHint.textContent = img.answer.includes(' ') ? '(two words)' : '';
+
+  sceneImg.src = img.url;
+  holeCircle.setAttribute('cx', 200);
+  holeCircle.setAttribute('cy', 150);
+  holeRect.setAttribute('x', 188);
+  holeRect.setAttribute('y', 168);
+}
+
+checkBtn.addEventListener('click', checkAnswer);
+answerInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') checkAnswer();
+});
+
+function checkAnswer() {
+  if (isLocked) return;
+  const userAnswer = answerInput.value.trim();
+  if (!userAnswer) return;
+
+  const correct = images[currentIndex].answer;
+  if (normalize(userAnswer) === normalize(correct)) {
+    isLocked = true;
+    message.textContent = '✅ Great!';
+    message.className = 'message correct';
+    answerInput.disabled = true;
+    checkBtn.disabled = true;
+    guessedCount++;
+    setTimeout(nextImage, 1200);
+  } else {
+    message.textContent = '❌ Try again';
+    message.className = 'message wrong';
+    answerInput.select();
+  }
+}
+
+function normalize(str) {
+  return str.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function nextImage() {
+  if (currentIndex + 1 < images.length) loadImage(currentIndex + 1);
+  else showResults();
+}
+
+function showResults() {
+  showScreen(resultScreen);
+  resultText.textContent = `${guessedCount} out of ${images.length}`;
+}
+
+playAgainBtn.addEventListener('click', startGame);
+
+startGame();
+</script>
+</body>
+</html>
